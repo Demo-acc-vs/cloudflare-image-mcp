@@ -14,7 +14,7 @@ import {
 import { ProviderPool, type PoolKey } from "./provider-pool.js";
 import { ProviderPools, type ProviderPoolEntry } from "./provider-pools.js";
 import { isModelServable, listServableModels } from "./provider-pools.js";
-import { StorageError } from "./r2-storage.js";
+import { StorageError } from "./kv-storage.js";
 import type { ExposureOverlay } from "../config/exposure-overlay.js";
 import {
   RestAITransport,
@@ -103,7 +103,7 @@ function setup() {
     CLOUDFLARE_ACCOUNT_ID: "account",
     CLOUDFLARE_API_TOKEN: "token",
     IMAGE_EXPIRY_HOURS: "24",
-    IMAGE_BUCKET: {},
+    IMAGE_KV: {},
   } as unknown as Env;
   const generator = new ImageGeneratorService(env, { transport, store });
   return { generator, transport, store };
@@ -116,7 +116,7 @@ function setupWithPools(pools: ProviderPools) {
     CLOUDFLARE_ACCOUNT_ID: "account",
     CLOUDFLARE_API_TOKEN: "token",
     IMAGE_EXPIRY_HOURS: "24",
-    IMAGE_BUCKET: {},
+    IMAGE_KV: {},
   } as unknown as Env;
   const generator = new ImageGeneratorService(env, { transport, store, pools });
   return { generator, transport, store };
@@ -169,7 +169,7 @@ describe("listModels delegation (C3)", () => {
         CLOUDFLARE_ACCOUNT_ID: "account",
         CLOUDFLARE_API_TOKEN: "token",
         IMAGE_EXPIRY_HOURS: "24",
-        IMAGE_BUCKET: {},
+        IMAGE_KV: {},
       } as unknown as Env,
       { transport, store, pools: emptyPools }
     );
@@ -327,7 +327,7 @@ describe("runOnce text-to-image", () => {
       CLOUDFLARE_ACCOUNT_ID: "account",
       CLOUDFLARE_API_TOKEN: "token",
       IMAGE_EXPIRY_HOURS: "24",
-      IMAGE_BUCKET: {},
+      IMAGE_KV: {},
     } as unknown as Env;
     const generator = new ImageGeneratorService(env, {
       transport: new MemoryTransport(),
@@ -730,7 +730,7 @@ describe("database-only credential wiring (ADR-001)", () => {
 
   const minimalEnv = {
     IMAGE_EXPIRY_HOURS: "24",
-    IMAGE_BUCKET: {},
+    IMAGE_KV: {},
   } as unknown as Env;
 
   function constructWith(pool: ProviderPool | undefined): string {
@@ -937,7 +937,7 @@ describe("exposure overlay wiring (S6)", () => {
     CLOUDFLARE_ACCOUNT_ID: "deploy-account",
     CLOUDFLARE_API_TOKEN: "deploy-token",
     IMAGE_EXPIRY_HOURS: "24",
-    IMAGE_BUCKET: {},
+    IMAGE_KV: {},
   } as unknown as Env;
 
   function generatorWith(

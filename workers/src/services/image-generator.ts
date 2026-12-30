@@ -9,7 +9,7 @@
 
 import type { Env, ModelConfig, ParsedParams } from "../types.js";
 import { ParamParser } from "./param-parser.js";
-import { R2StorageService, StorageError } from "./r2-storage.js";
+import { KVStorageService, StorageError } from "./kv-storage.js";
 import {
   ProviderPools,
   isModelServable,
@@ -175,7 +175,7 @@ export class ImageGeneratorService {
         overlayRegistry(MODEL_CONFIGS, deps?.exposureOverlay ?? null)
       )
     );
-    this.store = deps?.store ?? new R2StorageService(env);
+    this.store = deps?.store ?? new KVStorageService(env);
 
     // One dispatcher fronts every transport: run() reads the model's
     // inferenceProvider and resolves the seam (services/transports.ts).

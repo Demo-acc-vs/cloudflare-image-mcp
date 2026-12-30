@@ -3,7 +3,7 @@
 // ============================================================================
 // The image generator talks to Cloudflare inference and image persistence
 // only through these two interfaces. Production wires the real adapters
-// (REST transport over fetch, R2 storage over the IMAGE_BUCKET binding);
+// (REST transport over fetch, KV storage over the IMAGE_KV binding);
 // tests inject in-memory doubles. Credential selection stays with the
 // service; the transport only executes calls with the accounts it is given.
 
@@ -28,7 +28,7 @@ export interface AITransport {
 
 /**
  * Image persistence: store finished bytes, return a retrievable reference.
- * Implemented by R2StorageService in production (structurally compatible),
+ * Implemented by KVStorageService in production (structurally compatible),
  * in-memory in tests.
  */
 export interface ImageStore {

@@ -126,7 +126,7 @@ describe("local dev templates", () => {
   test("the local manifest configures what the Worker reads", () => {
     expect(mainEntry(example)).toBe("src/index.ts");
     expect(bindings(example)).toEqual(
-      expect.arrayContaining(["IMAGE_BUCKET", "PROVIDER_DB"])
+      expect.arrayContaining(["IMAGE_KV", "PROVIDER_DB"])
     );
     expect(vars(example)).toContain("IMAGE_EXPIRY_HOURS");
   });

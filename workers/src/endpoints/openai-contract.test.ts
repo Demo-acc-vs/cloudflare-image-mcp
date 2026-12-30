@@ -521,7 +521,7 @@ describe("POST /v1/images/variations contract", () => {
       )
     );
     const env = fakeEnv();
-    env.IMAGE_BUCKET.put = async () => {
+    env.IMAGE_KV.put = async () => {
       throw new Error("r2 down");
     };
     const endpoint = new OpenAIEndpoint(env, { pools: fakePools() });

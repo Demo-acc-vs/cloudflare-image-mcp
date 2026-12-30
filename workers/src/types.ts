@@ -110,7 +110,7 @@ export interface AIAccount {
 
 // Environment interface
 export interface Env {
-  IMAGE_BUCKET: R2Bucket;
+  IMAGE_KV: KVNamespace;
   PROVIDER_DB?: D1Database; // D1 provider store binding (R1a); credentials managed via admin UI (ADR-001)
   IMAGE_EXPIRY_HOURS: string;
   API_KEYS?: string; // Comma-separated list of valid API keys

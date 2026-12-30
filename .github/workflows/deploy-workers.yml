@@ -87,6 +87,7 @@ jobs:
           # substituted into the shell script text, so metacharacters in a
           # value cannot alter execution.
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          KV_NAMESPACE_ID: ${{ secrets.KV_NAMESPACE_ID }}
         run: |
           if [ -z "${{ secrets.CLOUDFLARE_API_TOKEN }}" ]; then
             echo "❌ ERROR: CLOUDFLARE_API_TOKEN secret is not set"
@@ -105,6 +106,17 @@ jobs:
           # config. D1 ids are UUIDs, so enforce the shape before use.
           if [[ ! "$D1_DATABASE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]; then
             echo "❌ ERROR: D1_DATABASE_ID is not a valid database UUID"
+            exit 1
+          fi
+          if [ -z "$KV_NAMESPACE_ID" ]; then
+            echo "❌ ERROR: KV_NAMESPACE_ID secret is not set (see docs/DEPLOY.md)"
+            exit 1
+          fi
+          # Same reasoning as the D1 guard: the value is written into TOML,
+          # so a quote or newline could alter the generated config. KV
+          # namespace ids are 32 lowercase hex characters, no dashes.
+          if [[ ! "$KV_NAMESPACE_ID" =~ ^[0-9a-f]{32}$ ]]; then
+            echo "❌ ERROR: KV_NAMESPACE_ID is not a valid namespace id"
             exit 1
           fi
           echo "✅ Required secrets are configured"
@@ -158,9 +170,10 @@ jobs:
       - name: Generate wrangler.toml
         working-directory: workers
         env:
-          # Env indirection: the id reaches the heredoc as a shell variable,
+          # Env indirection: each id reaches the heredoc as a shell variable,
           # never as text substituted into the script body.
           D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          KV_NAMESPACE_ID: ${{ secrets.KV_NAMESPACE_ID }}
         run: |
           # Generate wrangler.toml dynamically from GitHub secrets
           # This ensures single source of truth (GitHub Secrets/Terraform)
@@ -170,10 +183,13 @@ jobs:
           compatibility_date = "2025-01-01"
           main = "src/index.ts"
 
-          # R2 Bucket binding
-          [[r2_buckets]]
-          binding = "IMAGE_BUCKET"
-          bucket_name = "cloudflare-image-mcp-images"
+          # KV namespace binding for generated images. KV is on the free
+          # Workers plan and needs no payment method, where R2 activation
+          # does (ADR-006). Entries carry their own expirationTtl, so there
+          # is no sweep to schedule.
+          [[kv_namespaces]]
+          binding = "IMAGE_KV"
+          id = "$KV_NAMESPACE_ID"
 
           # D1 provider store binding (R1a, #71). No Worker request path
           # reads it yet — application reads land in R1b (#72). The binding
@@ -201,7 +217,7 @@ jobs:
           echo "✅ wrangler.toml generated successfully"
           # Only show non-sensitive parts
           echo "Worker name: ${{ env.WORKERS_NAME }}"
-          echo "Bucket: cloudflare-image-mcp-images"
+          echo "KV namespace: $KV_NAMESPACE_ID"
           echo "(wrangler.toml content hidden for security)"
 
       - name: Set deployment metadata

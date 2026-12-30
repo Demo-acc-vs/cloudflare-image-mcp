@@ -103,6 +103,24 @@ ADR-001 made D1 the only credential source, so this is a flag day: without the
 import (or a key added in the admin UI) generation fails with
 `No AI provider credentials configured`.
 
+### Step 3c: Create the KV namespace for generated images
+
+Images are stored in Workers KV, not R2 (ADR-006): KV is on the free Workers
+plan, where activating R2 requires a payment method on file. The namespace
+must exist before the first deploy, because the Worker binds it as `IMAGE_KV`.
+
+```bash
+cd workers
+npx wrangler kv namespace create IMAGE_KV
+```
+
+Add the printed id as the `KV_NAMESPACE_ID` **repository** secret. Unlike
+`D1_DATABASE_ID` this is not environment-scoped — one namespace serves every
+environment, and entries expire on their own `expirationTtl`.
+
+You can also create it in the dashboard under **Storage & databases → Workers
+KV**; the id is the 32-character hex string in the namespace URL.
+
 ---
 
 ### Step 4: Deploy!
@@ -174,13 +192,13 @@ To cut a versioned release (bump `workers/package.json`, auto-tag + Release note
 
 ## 📋 Troubleshooting
 
-| Issue                    | Solution                                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `Authentication error`   | Check that `CLOUDFLARE_API_TOKEN` has the correct permissions                                                      |
-| `R2 bucket not found`    | Create an R2 bucket named `image-generation` in your Cloudflare dashboard, or update `bucket_name` in the workflow |
-| `Workers AI not enabled` | Go to Cloudflare Dashboard → AI → Workers AI and accept the terms                                                  |
-| `Deployment failed`      | Check the Actions logs for specific error messages                                                                 |
-| `D1_DATABASE_ID not set` | Create the database and add the secret per environment (Step 3b)                                                   |
+| Issue                     | Solution                                                          |
+| ------------------------- | ----------------------------------------------------------------- |
+| `Authentication error`    | Check that `CLOUDFLARE_API_TOKEN` has the correct permissions     |
+| `KV_NAMESPACE_ID not set` | Create the namespace and add the repository secret (Step 3c)      |
+| `Workers AI not enabled`  | Go to Cloudflare Dashboard → AI → Workers AI and accept the terms |
+| `Deployment failed`       | Check the Actions logs for specific error messages                |
+| `D1_DATABASE_ID not set`  | Create the database and add the secret per environment (Step 3b)  |
 
 ---
 
