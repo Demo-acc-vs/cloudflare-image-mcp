@@ -15,10 +15,11 @@ name = "cloudflare-image-mcp-local"
 compatibility_date = "2025-01-01"
 main = "src/index.ts"
 
-# R2 bucket for generated images. `--local` emulates it on disk.
-[[r2_buckets]]
-binding = "IMAGE_BUCKET"
-bucket_name = "cloudflare-image-mcp-images"
+# KV namespace for generated images. `--local` emulates it on disk, so the
+# id only has to be present, not real.
+[[kv_namespaces]]
+binding = "IMAGE_KV"
+id = "local"
 
 # D1 provider store (R1a/R1b). `--local` keeps a SQLite file under
 # workers/.wrangler/state, so the id only has to be present, not real:

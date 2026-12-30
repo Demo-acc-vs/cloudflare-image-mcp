@@ -15,7 +15,7 @@ import { freshDb } from "./test-utils/migration-fixtures.js";
 
 function env(): Env {
   return {
-    IMAGE_BUCKET: {},
+    IMAGE_KV: {},
     CLOUDFLARE_ACCOUNT_ID: "account",
     CLOUDFLARE_API_TOKEN: "token",
     IMAGE_EXPIRY_HOURS: "24",
@@ -82,7 +82,7 @@ describe("the React client's routes", () => {
     apiKeys?: string
   ): Env {
     return {
-      IMAGE_BUCKET: {},
+      IMAGE_KV: {},
       CLOUDFLARE_ACCOUNT_ID: "account",
       CLOUDFLARE_API_TOKEN: "token",
       IMAGE_EXPIRY_HOURS: "24",
@@ -209,14 +209,14 @@ describe("image proxy (CORS)", () => {
     );
     const withBucket = {
       ...env(),
-      IMAGE_BUCKET: {
-        get: async (key: string) =>
+      IMAGE_KV: {
+        getWithMetadata: async (key: string) =>
           store.has(key)
             ? {
-                body: store.get(key),
-                httpMetadata: { contentType: "image/png" },
+                value: store.get(key),
+                metadata: { contentType: "image/png" },
               }
-            : null,
+            : { value: null, metadata: null },
       },
     } as unknown as Env;
     const hit = await worker.fetch(

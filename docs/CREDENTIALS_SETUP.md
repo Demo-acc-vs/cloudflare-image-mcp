@@ -13,6 +13,7 @@ For **step-by-step deployment instructions**, see [DEPLOY.md](DEPLOY.md).
 | `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID                                                                                            | [Dashboard](https://dash.cloudflare.com) → Account Overview → right sidebar                        |
 | `CLOUDFLARE_API_TOKEN`  | API token for deploying Workers                                                                                       | [Profile](https://dash.cloudflare.com/profile/api-tokens) → Create Token → Custom token            |
 | `D1_DATABASE_ID`        | Id of the D1 provider database (deploy applies migrations to it). One per environment — names are unique per account. | `npx wrangler d1 create cloudflare-image-mcp-providers[-staging]` — set **per GitHub environment** |
+| `KV_NAMESPACE_ID`       | Id of the Workers KV namespace holding generated images (32 lowercase hex characters).                                | `npx wrangler kv namespace create IMAGE_KV`                                                        |
 
 ### Required API Token Permissions
 
@@ -21,20 +22,22 @@ Create a token with these **Account-scoped** permissions:
 | Scope   | Permission                |
 | ------- | ------------------------- |
 | Account | Workers Scripts — Edit    |
-| Account | Workers R2 Storage — Edit |
+| Account | Workers KV Storage — Edit |
 | Account | Workers D1 — Edit         |
 | Account | Workers AI — Edit         |
 | Account | Workers AI — Read         |
-| Account | Workers KV Storage — Read |
 
-> **Why KV Read when this project uses no KV?** The staging cleanup job runs
-> `wrangler delete --force`, which enumerates _all_ bindings (including KV
-> namespaces) before deleting the worker. Without KV Read the pre-check
-> fails with `Authentication error [code: 10000]` and the delete aborts —
-> even though there is nothing KV-related to delete (storage is R2 only).
-> Alternatively, keep the token minimal and replace the cleanup step with a
-> direct `DELETE .../workers/scripts/<name>?force=true` API call, which
-> needs only Workers Scripts Edit.
+> **KV Storage is Edit, not Read.** Generated images live in a KV namespace
+> (ADR-006), so the Worker writes to it and the deploy binds it. Edit also
+> covers the enumeration the staging cleanup job performs: `wrangler delete
+--force` lists _all_ bindings before deleting the worker, and without KV
+> access that pre-check fails with `Authentication error [code: 10000]` and
+> the delete aborts.
+>
+> **No R2 permission is needed.** This fork stores images in KV precisely so
+> that R2 — which cannot be activated without a payment method on file —
+> stays out of the deployment. A token carrying R2 Storage Edit is simply
+> broader than this project requires.
 
 ---
 

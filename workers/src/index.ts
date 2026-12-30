@@ -12,6 +12,7 @@ import { serveClientAsset, isClientAssetPath } from "./endpoints/spa.js";
 import { handleMcpRequest, type McpMode } from "./endpoints/mcp-sdk-server.js";
 import { getProviderPools, getExposureOverlay } from "./services/pool-cache.js";
 import { isModelServable } from "./services/provider-pools.js";
+import { KVStorageService } from "./services/kv-storage.js";
 import { overlayRegistry } from "./config/exposure-overlay.js";
 import { listModels, MODEL_CONFIGS } from "./config/models.js";
 import {
@@ -262,11 +263,11 @@ export default {
         });
       }
 
-      // Route: Image proxy (serve images from R2 through the worker)
+      // Route: Image proxy (serve images from KV through the worker)
       if (path.startsWith("/images/")) {
         const imageKey = path.substring(1); // Remove leading slash
         try {
-          const image = await env.IMAGE_BUCKET.get(imageKey);
+          const image = await new KVStorageService(env).getImage(imageKey);
           if (!image) {
             return withCors(new Response("Image not found", { status: 404 }));
           }
@@ -277,9 +278,9 @@ export default {
           // blocks the response and Download fails while the image itself
           // still renders.
           return withCors(
-            new Response(image.body, {
+            new Response(image.data, {
               headers: {
-                "Content-Type": image.httpMetadata?.contentType || "image/png",
+                "Content-Type": image.contentType,
                 "Cache-Control": "public, max-age=86400",
               },
             })

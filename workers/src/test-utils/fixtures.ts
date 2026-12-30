@@ -80,12 +80,9 @@ export function firstProviderBody(mock: {
   return JSON.parse(String(mock.mock.calls[0]?.[1]?.body ?? "{}"));
 }
 
-/** Minimal in-memory R2Bucket: put/get round-trip, delete/list for cleanup. */
-function fakeBucket(): R2Bucket {
-  const store = new Map<
-    string,
-    { body: ArrayBuffer; httpMetadata?: any; customMetadata?: any }
-  >();
+/** Minimal in-memory KVNamespace: put/getWithMetadata round-trip, list. */
+function fakeKV(): KVNamespace {
+  const store = new Map<string, { body: ArrayBuffer; metadata?: any }>();
   const toBuf = async (v: any): Promise<ArrayBuffer> => {
     if (v instanceof ArrayBuffer) return v;
     if (v instanceof Uint8Array) {
@@ -101,48 +98,38 @@ function fakeBucket(): R2Bucket {
       );
     }
     if (v && typeof v.arrayBuffer === "function") return v.arrayBuffer();
-    throw new Error(`fakeBucket: unsupported body type ${typeof v}`);
+    throw new Error(`fakeKV: unsupported body type ${typeof v}`);
   };
   return {
     async put(key: string, value: any, options: any = {}) {
-      store.set(key, {
-        body: await toBuf(value),
-        httpMetadata: options.httpMetadata,
-        customMetadata: options.customMetadata,
-      });
-      return null as any;
+      store.set(key, { body: await toBuf(value), metadata: options.metadata });
     },
     async get(key: string) {
       const obj = store.get(key);
-      if (!obj) return null;
-      return {
-        body: obj.body,
-        httpMetadata: obj.httpMetadata,
-        customMetadata: obj.customMetadata,
-        arrayBuffer: async () => obj.body,
-      } as any;
+      return obj ? obj.body : null;
     },
-    async delete(keys: any) {
-      const list = Array.isArray(keys) ? keys : [keys];
-      for (const k of list) store.delete(k);
+    async getWithMetadata(key: string) {
+      const obj = store.get(key);
+      if (!obj) return { value: null, metadata: null };
+      return { value: obj.body, metadata: obj.metadata ?? null };
+    },
+    async delete(key: string) {
+      store.delete(key);
     },
     async list(options: any = {}) {
       const prefix = options.prefix ?? "";
-      const objects = [...store.keys()]
+      const keys = [...store.keys()]
         .filter((k) => k.startsWith(prefix))
-        .map((key) => ({
-          key,
-          customMetadata: store.get(key)!.customMetadata,
-        }));
-      return { objects, truncated: false } as any;
+        .map((name) => ({ name, metadata: store.get(name)!.metadata }));
+      return { keys, list_complete: true, cacheStatus: null } as any;
     },
-  } as unknown as R2Bucket;
+  } as unknown as KVNamespace;
 }
 
-/** Minimal Env for contract tests: fake R2 bucket and a credential data key. */
+/** Minimal Env for contract tests: fake KV namespace and a credential data key. */
 export function fakeEnv(): Env {
   return {
-    IMAGE_BUCKET: fakeBucket(),
+    IMAGE_KV: fakeKV(),
     IMAGE_EXPIRY_HOURS: "24",
     PROVIDER_DATA_KEY: "test-data-key",
   };

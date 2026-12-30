@@ -11,7 +11,7 @@ OpenAI-compatible image generation API + Streamable HTTP MCP server powered by C
 - **10 Image Generation Models**: FLUX, SDXL, Stable Diffusion, and more
 - **Multiple Tasks**: Text-to-image, image-to-image (masked edits supported)
 - **Web Frontend**: React SPA for image generation and provider credentials
-- **R2 Storage**: Auto-expiring image storage with CDN
+- **KV Storage**: Auto-expiring image storage at the edge
 
 ## 📦 What's Included
 
@@ -253,5 +253,5 @@ MIT
 **Built with:**
 
 - [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/)
-- [Cloudflare R2](https://developers.cloudflare.com/r2/)
+- [Workers KV](https://developers.cloudflare.com/kv/)
 - [Model Context Protocol](https://modelcontextprotocol.io/)

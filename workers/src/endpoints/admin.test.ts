@@ -18,7 +18,7 @@ import type { Env } from "../types.js";
 
 function env(): Env {
   return {
-    IMAGE_BUCKET: {},
+    IMAGE_KV: {},
     CLOUDFLARE_ACCOUNT_ID: "account",
     CLOUDFLARE_API_TOKEN: "token",
     IMAGE_EXPIRY_HOURS: "24",
